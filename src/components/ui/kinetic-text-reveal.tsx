@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import {
   motion,
+  useInView,
   useReducedMotion,
   type Transition,
   type Variants,
@@ -12,6 +13,7 @@ import {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
   type HTMLAttributes,
 } from "react";
@@ -99,6 +101,8 @@ function getOffset(direction: RevealDirection, distance: number) {
   return { x: 0, y: distance };
 }
 
+const GRADIENT_CLASSES = ["text-gradient-subtle", "text-gradient"];
+
 export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRevealProps>(
   (
     {
@@ -121,9 +125,27 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
     },
     ref,
   ) => {
+    const containerRef = useRef<HTMLSpanElement>(null);
+    const isInView = useInView(containerRef, { once: true, margin: "-40px" });
     const shouldReduceMotion = useReducedMotion();
     const [run, setRun] = useState(0);
     const [visible, setVisible] = useState(false);
+
+    // Move background-clip text gradient classes from the flex wrapper onto each word segment
+    // so -webkit-text-fill-color: transparent never renders child transform layers invisible.
+    const { wrapperClassName, extractedGradientClass } = useMemo(() => {
+      if (!className) return { wrapperClassName: undefined, extractedGradientClass: "" };
+      const tokens = className.split(/\s+/);
+      const gradients = tokens.filter((t) => GRADIENT_CLASSES.includes(t));
+      const rest = tokens.filter((t) => !GRADIENT_CLASSES.includes(t));
+      return {
+        wrapperClassName: rest.join(" "),
+        extractedGradientClass: gradients.join(" "),
+      };
+    }, [className]);
+
+    const hasGradientText = extractedGradientClass.length > 0;
+    const effectiveBlur = blur && !hasGradientText;
 
     const segments = useMemo(() => getSegments(text, splitBy), [text, splitBy]);
     const animatedTotal = segments.filter((segment) => segment.animated).length;
@@ -141,14 +163,14 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
     }));
 
     useEffect(() => {
-      if (!autoPlay) return;
+      if (!autoPlay || !isInView) return;
       const timeout = window.setTimeout(() => {
         setRun((current) => current + 1);
         setVisible(true);
         onRevealStart?.();
       }, delay * 1000);
       return () => window.clearTimeout(timeout);
-    }, [autoPlay, delay, text, onRevealStart]);
+    }, [autoPlay, isInView, delay, text, onRevealStart]);
 
     const offset = getOffset(direction, distance);
 
@@ -159,13 +181,13 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
             opacity: 0,
             x: offset.x,
             y: offset.y,
-            filter: blur ? "blur(6px)" : "blur(0px)",
+            ...(effectiveBlur ? { filter: "blur(6px)" } : {}),
           },
       visible: (index: number) => ({
         opacity: 1,
         x: 0,
         y: 0,
-        filter: "blur(0px)",
+        ...(effectiveBlur ? { filter: "blur(0px)", transitionEnd: { filter: "none" } } : {}),
         transition: shouldReduceMotion
           ? { duration: 0.01 }
           : {
@@ -177,10 +199,11 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
 
     return (
       <span
+        ref={containerRef}
         className={cn(
           "inline-flex flex-wrap whitespace-pre-wrap align-baseline",
           splitBy === "lines" && "flex-col items-start",
-          className,
+          wrapperClassName,
         )}
         aria-label={text}
         {...props}
@@ -198,7 +221,7 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
           return (
             <span
               key={`${run}-${index}`}
-              className={cn("inline-block overflow-hidden align-baseline pb-1", maskClassName)}
+              className={cn("inline-block overflow-hidden align-baseline pb-1.5", maskClassName)}
               aria-hidden="true"
             >
               <motion.span
@@ -206,7 +229,11 @@ export const KineticTextReveal = forwardRef<KineticTextRevealRef, KineticTextRev
                 variants={variants}
                 initial="hidden"
                 animate={visible ? "visible" : "hidden"}
-                className={cn("inline-block will-change-transform", segmentClassName)}
+                className={cn(
+                  "inline-block",
+                  extractedGradientClass,
+                  segmentClassName,
+                )}
                 onAnimationComplete={
                   segment.index === animatedTotal - 1 ? onRevealComplete : undefined
                 }

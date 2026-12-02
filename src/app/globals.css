@@ -40,6 +40,22 @@
     color: white;
   }
 
+  :where(a:any-link, button):focus-visible {
+    outline: 2px solid #a78bfa;
+    outline-offset: 3px;
+  }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(5, 5, 8, 0.8);
+    backdrop-filter: blur(8px);
+  }
+
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
@@ -89,5 +105,10 @@
 
   .glow {
     box-shadow: 0 0 40px rgba(139, 92, 246, 0.15), 0 0 80px rgba(139, 92, 246, 0.05);
+  }
+
+  .flex-wrap-balance {
+    flex-wrap: wrap;
+    flex-wrap: balance;
   }
 }

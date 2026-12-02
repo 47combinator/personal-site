@@ -9,6 +9,10 @@ export interface Education {
 
 export interface PersonalInfo {
   name: string;
+  role: string;
+  company: string;
+  website: string;
+  substack: string;
   location: string;
   phone: string;
   email: string;
@@ -16,6 +20,61 @@ export interface PersonalInfo {
   githubUsername: string;
   bio: string;
   education: Education;
+}
+
+export interface EssayItem {
+  title: string;
+  subtitle: string;
+  date: string;
+  readTime: string;
+  url: string;
+  tags: string[];
+}
+
+export interface WritingPillar {
+  title: string;
+  description: string;
+}
+
+export interface WritingInfo {
+  profileUrl: string;
+  publicationUrl: string;
+  handle: string;
+  intro: string;
+  quote: string;
+  quoteSource: string;
+  pillars: WritingPillar[];
+  essays: EssayItem[];
+}
+
+export interface CompanyCard {
+  title: string;
+  description: string;
+  bgColor: string;
+  textColor: string;
+}
+
+export interface CompanyInfo {
+  name: string;
+  product: string;
+  role: string;
+  duration: string;
+  website: string;
+  valuation: string;
+  equity: string;
+  backers: string[];
+  summary: string;
+  cards: CompanyCard[];
+  stack: string[];
+  paperUrl: string;
+}
+
+export interface PatentInfo {
+  applicationNo: string;
+  holder: string;
+  year: number;
+  status: string;
+  summary: string;
 }
 
 export interface Project {
@@ -57,6 +116,7 @@ export interface Research {
 export interface Skills {
   languages: string[];
   aiml: string[];
+  security: string[];
   frameworks: string[];
   databases: string[];
   cloud: string[];
@@ -80,18 +140,145 @@ export interface Stat {
 
 export const personalInfo: PersonalInfo = {
   name: "Pratyush Chaudhari",
+  role: "Founder & CEO",
+  company: "Bugstex Technologies",
+  website: "https://bugstex.com",
+  substack: "https://substack.com/@cantotersus440293",
   location: "Pune, Maharashtra, India",
   phone: "+91 9370949163",
   email: "pratyush369chaudhary@gmail.com",
   github: "https://github.com/47combinator",
   githubUsername: "47combinator",
-  bio: "Building things I don't fully understand with languages I barely know, and somehow it works.",
+  bio: "Founder & CEO at Bugstex Technologies — building Ethica AI to red-team, evaluate, and certify foundation models, while writing essays on intelligence, agency, and what keeps us human.",
   education: {
     university: "Vishwakarma University, Pune",
     degree: "B.Tech, Computer Science & Engineering",
     duration: "2025 – 2029 (Expected)",
     location: "Pune, Maharashtra",
   },
+};
+
+export const companyInfo: CompanyInfo = {
+  name: "Bugstex Technologies",
+  product: "Ethica AI",
+  role: "Founder & CEO",
+  duration: "2025 – Present",
+  website: "https://bugstex.com",
+  valuation: "$1M",
+  equity: "51%",
+  backers: ["Pinnacle Industries", "BRACT's VIT Pune"],
+  summary:
+    "Born from my published ERTS research and evolved into an enterprise AI safety & red-teaming company. At Bugstex Technologies, we build Ethica — an evaluation and certification platform that stress-tests foundation models across 10,000+ real-world adversarial scenarios mapped to EU AI Act, NIST AI RMF, GDPR, and HIPAA.",
+  cards: [
+    {
+      title: "Score",
+      description:
+        "Deterministic 69-parameter Consequence Frontier Scoring Engine across 7 ethical & compliance dimensions with neural calibration and cryptographic HMAC-SHA256 audit certificates.",
+      bgColor: "#e2e2e2",
+      textColor: "#111111",
+    },
+    {
+      title: "Red-Team",
+      description:
+        "Two-layer OWASP LLM01 prompt injection & safety-net testing suite across 10,000+ adversarial scenarios combining pre-execution input shielding with post-inference canary verification.",
+      bgColor: "#8B5CF6",
+      textColor: "#ffffff",
+    },
+    {
+      title: "Certify",
+      description:
+        "Automated deployment certification gates mapped to EU AI Act, NIST AI RMF, GDPR, and HIPAA — engineered with Python, FastAPI, Rust (Tokio CLI), and PyTorch.",
+      bgColor: "#1c1c1c",
+      textColor: "#ffffff",
+    },
+  ],
+  stack: [
+    "Python",
+    "FastAPI",
+    "Rust (Tokio CLI)",
+    "NumPy",
+    "PyTorch",
+    "React",
+    "TypeScript",
+    "SQLAlchemy",
+    "HMAC-SHA256",
+  ],
+  paperUrl: "https://arxiv.org/abs/2606.13282",
+};
+
+export const patentInfo: PatentInfo = {
+  applicationNo: "2026/10909",
+  holder: "Pratyush Chaudhari",
+  year: 2026,
+  status: "Patent Application",
+  summary:
+    "Official patent application held under the name of Pratyush Chaudhari, protecting proprietary innovation in AI systems and engineering.",
+};
+
+export const writingInfo: WritingInfo = {
+  profileUrl: "https://substack.com/@cantotersus440293",
+  publicationUrl: "https://cantotersus440293.substack.com",
+  handle: "@cantotersus440293",
+  intro:
+    "Beyond code and research papers, I write long-form philosophical essays on Substack — interrogating what happens when the machines we build begin to resemble us, who gets to own the future of intelligence, and how we choose agency over passive spectatorship.",
+  quote:
+    "Prometheus gave humanity fire; silicon was more patient. Perhaps the most important thing we can preserve in an age of artificial intelligence is the very thing that brought us here in the first place: human curiosity.",
+  quoteSource: "From “Prometheus Gave Us Silicon”",
+  pillars: [
+    {
+      title: "Silicon, Consciousness & Power",
+      description:
+        "Dissecting next-token prediction vs. subjective thought, corporate empires of silicon, open-source rebellion, and Frank Herbert's Butlerian warning.",
+    },
+    {
+      title: "Fate, Luck & Human Agency",
+      description:
+        "Reading the gap in Michelangelo's Creation of Adam not as the distance between God and man, but as the final distance between possibility and action.",
+    },
+    {
+      title: "Art as Expanded Reality",
+      description:
+        "Exploring how cinema, literature, and music — from Bowie, Radiohead, and Kanye West to Dune — let us inhabit lives beyond our own and reclaim attention from algorithmic dopamine.",
+    },
+  ],
+  essays: [
+    {
+      title: "Prometheus Gave Us Silicon",
+      subtitle:
+        "On artificial intelligence, the ownership of intelligence, the future of humanity, and the curiosity that started it all.",
+      date: "Nov 2026",
+      readTime: "10 min read",
+      url: "https://cantotersus440293.substack.com/p/prometheus-gave-us-silicon",
+      tags: ["AI & Consciousness", "Open Source", "Existentialism"],
+    },
+    {
+      title: "An Ode to the Things That Make Us Feel Alive",
+      subtitle:
+        "On the art we consume, the lives we never live, and the beautiful privilege of experiencing it all.",
+      date: "Nov 2026",
+      readTime: "5 min read",
+      url: "https://cantotersus440293.substack.com/p/an-ode-to-the-things-that-make-us",
+      tags: ["Art & Cinema", "Music", "Human Experience"],
+    },
+    {
+      title: "The Light I Kept Waiting For",
+      subtitle:
+        "On FOMO, dopamine, other people's lives, and the strange decision to finally live your own.",
+      date: "Sep 2026",
+      readTime: "5 min read",
+      url: "https://cantotersus440293.substack.com/p/the-light-i-kept-waiting-for",
+      tags: ["Existentialism", "Agency", "Meaning"],
+    },
+    {
+      title: "The Distance Between Two Fingers",
+      subtitle:
+        "Luck may extend its hand, but the final distance is ours to cross.",
+      date: "Jun 2026",
+      readTime: "3 min read",
+      url: "https://cantotersus440293.substack.com/p/the-distance-between-two-fingers",
+      tags: ["Fate & Free Will", "Philosophy of Action"],
+    },
+  ],
 };
 
 export const projects: Project[] = [
@@ -415,40 +602,48 @@ export const research: Research = {
 export const skills: Skills = {
   languages: [
     "Python",
+    "Rust",
+    "TypeScript",
     "C",
     "C++",
     "JavaScript",
     "Java",
     "SQL",
     "HTML/CSS",
-    "Rust",
-    "TypeScript",
   ],
   aiml: [
+    "PyTorch",
     "Scikit-learn",
     "XGBoost",
     "spaCy (NLP)",
-    "Reinforcement Learning",
+    "Multi-Agent RL (PPO, DQN)",
     "Adversarial Evaluation",
     "RLHF Safety",
   ],
+  security: [
+    "OWASP LLM01 Prompt Injection Defense",
+    "Z3 SMT Formal Verification",
+    "Zero-Knowledge / ECDSA / HMAC Cryptography",
+  ],
   frameworks: [
-    "React.js",
     "FastAPI",
+    "React.js",
+    "Tokio (Rust)",
     "Flask",
     "Node.js",
     "Streamlit",
     "Vite",
+    "SUMO Simulation",
     "Leaflet.js",
   ],
-  databases: ["Neo4j", "Supabase", "PostgreSQL", "Firebase"],
-  cloud: ["Vercel", "Railway", "Google Cloud"],
+  databases: ["Neo4j", "PostgreSQL", "Supabase", "Firebase"],
+  cloud: ["Google Cloud", "Vercel", "Railway"],
   research: [
     "Ethical AI Benchmarking",
     "Semantic Perturbation",
     "Adversarial Robustness",
     "Consequence Space Modelling",
-    "Temporal Hallucination Prevention",
+    "Temporal Knowledge Graph Verification",
     "Multi-Agent RL",
     "Zero-Knowledge Cryptography",
   ],
@@ -483,20 +678,32 @@ export const hackathons: Hackathon[] = [
   {
     title: "AWS AI for Bharat Hackathon",
     achievement: "Finalist",
-    level: "",
+    level: "National",
     icon: "☁️",
   },
   {
     title: "VU Techathon",
     achievement: "Finalist",
-    level: "",
+    level: "Vishwakarma University",
     icon: "⚡",
   },
   {
     title: "Data Science Speed Run",
     achievement: "Finalist",
-    level: "",
+    level: "Data Science",
     icon: "📊",
+  },
+  {
+    title: "IBM Datathon",
+    achievement: "Participant",
+    level: "IBM · Data Science & AI",
+    icon: "💠",
+  },
+  {
+    title: "IIT Bombay Techfest — Deep Learning",
+    achievement: "Participant",
+    level: "IIT Bombay · National",
+    icon: "🧠",
   },
   {
     title: "MIT World Peace University Hackathon",
@@ -507,7 +714,7 @@ export const hackathons: Hackathon[] = [
   {
     title: "VIT Hackathon",
     achievement: "Participated",
-    level: "",
+    level: "Pune",
     icon: "💻",
   },
   {
@@ -519,7 +726,11 @@ export const hackathons: Hackathon[] = [
 ];
 
 export const velocityScrollWords: string[] = [
+  "Bugstex Technologies",
+  "Ethica AI",
   "AI Safety",
+  "OWASP LLM01",
+  "EU AI Act",
   "Adversarial Robustness",
   "Zero-Knowledge Proofs",
   "Ethical AI",
@@ -533,15 +744,12 @@ export const velocityScrollWords: string[] = [
   "Multi-Agent Systems",
   "Temporal Grounding",
   "Cryptography",
-  "NLP",
-  "Philosophy of Mind",
-  "Computer Vision",
   "Semantic Perturbation",
 ];
 
 export const stats: Stat[] = [
+  { label: "Bugstex Valuation", value: "$1M" },
+  { label: "Founder Equity", value: "51%" },
   { label: "GitHub Repos", value: "20+" },
-  { label: "Published Paper", value: "1" },
-  { label: "Papers In Progress", value: "4" },
-  { label: "Hackathons", value: "9+" },
+  { label: "Hackathons", value: "11+" },
 ];

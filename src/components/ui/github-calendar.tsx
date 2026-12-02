@@ -4,10 +4,17 @@ import * as React from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 
+type ContributionLevel =
+    | "NONE"
+    | "FIRST_QUARTILE"
+    | "SECOND_QUARTILE"
+    | "THIRD_QUARTILE"
+    | "FOURTH_QUARTILE"
+
 interface ContributionDay {
     color: string
     contributionCount: number
-    contributionLevel: "NONE" | "FIRST_QUARTILE" | "SECOND_QUARTILE" | "THIRD_QUARTILE" | "FOURTH_QUARTILE"
+    contributionLevel: ContributionLevel
     date: string
 }
 
@@ -32,6 +39,46 @@ const colorSchemas = {
     blue: { level0: "bg-zinc-100 dark:bg-zinc-900", level1: "bg-blue-200 dark:bg-blue-900", level2: "bg-blue-300 dark:bg-blue-700", level3: "bg-blue-400 dark:bg-blue-500", level4: "bg-blue-500 dark:bg-blue-400" },
     purple: { level0: "bg-zinc-100 dark:bg-zinc-900", level1: "bg-purple-200 dark:bg-purple-900", level2: "bg-purple-300 dark:bg-purple-700", level3: "bg-purple-400 dark:bg-purple-500", level4: "bg-purple-500 dark:bg-purple-400" },
     orange: { level0: "bg-zinc-100 dark:bg-zinc-900", level1: "bg-orange-200 dark:bg-orange-900", level2: "bg-orange-300 dark:bg-orange-700", level3: "bg-orange-400 dark:bg-orange-500", level4: "bg-orange-500 dark:bg-orange-400" },
+}
+
+const LEVEL_NAMES: ContributionLevel[] = [
+    "NONE",
+    "FIRST_QUARTILE",
+    "SECOND_QUARTILE",
+    "THIRD_QUARTILE",
+    "FOURTH_QUARTILE",
+]
+
+function normalizeJogruberPayload(payload: {
+    total?: { lastYear?: number }
+    contributions?: Array<{ date: string; count: number; level: number }>
+}): GithubContributionData {
+    const sorted = [...(payload.contributions ?? [])].sort((a, b) =>
+        a.date.localeCompare(b.date)
+    )
+    const weeks: ContributionDay[][] = []
+    let currentWeek: ContributionDay[] = []
+
+    for (const item of sorted) {
+        const dayOfWeek = new Date(`${item.date}T00:00:00Z`).getUTCDay()
+        if (dayOfWeek === 0 && currentWeek.length > 0) {
+            weeks.push(currentWeek)
+            currentWeek = []
+        }
+        currentWeek.push({
+            date: item.date,
+            contributionCount: item.count,
+            contributionLevel: LEVEL_NAMES[item.level] ?? "NONE",
+            color: "",
+        })
+    }
+    if (currentWeek.length > 0) weeks.push(currentWeek)
+
+    const fallbackTotal = sorted.reduce((acc, item) => acc + item.count, 0)
+    return {
+        contributions: weeks,
+        totalContributions: payload.total?.lastYear ?? fallbackTotal,
+    }
 }
 
 function getLevelClass(level: string, schema: keyof typeof colorSchemas = "green") {
@@ -64,32 +111,81 @@ export function GithubCalendar({
     const [hoveredDate, setHoveredDate] = React.useState<string | null>(null)
     const [hoveredCount, setHoveredCount] = React.useState<number | null>(null)
     const [mousePos, setMousePos] = React.useState({ x: 0, y: 0 })
+    const gridRef = React.useRef<HTMLDivElement>(null)
 
     React.useEffect(() => {
+        const controller = new AbortController()
+
         const fetchData = async () => {
             try {
                 setLoading(true)
-                const response = await fetch(`https://github-contributions-api.deno.dev/${username}.json`)
-                if (!response.ok) throw new Error("Failed to fetch GitHub data")
-                const jsonData = await response.json()
-                setData(jsonData)
+                setError(null)
+
+                const encoded = encodeURIComponent(username)
+                let resolved: GithubContributionData | null = null
+
+                try {
+                    const apiRes = await fetch(`/api/github-contributions?username=${encoded}`, {
+                        signal: controller.signal,
+                    })
+                    if (apiRes.ok) {
+                        const json = await apiRes.json()
+                        if (Array.isArray(json.contributions) && json.contributions.length > 0) {
+                            resolved = json
+                        }
+                    }
+                } catch (err) {
+                    if (controller.signal.aborted) return
+                    // Fall through to direct API fallback
+                    void err
+                }
+
+                if (!resolved) {
+                    const directRes = await fetch(
+                        `https://github-contributions-api.jogruber.de/v4/${encoded}?y=last`,
+                        { signal: controller.signal }
+                    )
+                    if (!directRes.ok) throw new Error("Failed to fetch GitHub contributions")
+                    const directJson = await directRes.json()
+                    resolved = normalizeJogruberPayload(directJson)
+                }
+
+                setData(resolved)
             } catch (err) {
-                setError(err instanceof Error ? err.message : "An error occurred")
+                if (controller.signal.aborted) return
+                setError(err instanceof Error ? err.message : "Unable to load GitHub activity")
             } finally {
-                setLoading(false)
+                if (!controller.signal.aborted) setLoading(false)
             }
         }
+
         if (username) fetchData()
+        return () => controller.abort()
     }, [username])
 
     if (error) return (
-        <div className={cn("p-4 rounded-lg border border-red-200/20 bg-red-500/5 text-red-400 text-sm", className)}>
-            Error: {error}
+        <div
+            role="alert"
+            className={cn("p-4 rounded-lg border border-red-200/20 bg-red-500/5 text-red-400 text-sm flex items-center justify-between gap-4 flex-wrap", className)}
+        >
+            <span>Could not load live GitHub activity ({error}).</span>
+            <a
+                href={`https://github.com/${encodeURIComponent(username)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-violet-400 hover:text-violet-300 underline underline-offset-4 font-mono text-xs"
+            >
+                View @{username} on GitHub &rarr;
+            </a>
         </div>
     )
 
     if (loading) return (
-        <div className={cn("w-full h-32 animate-pulse bg-zinc-800 rounded-xl", className)} />
+        <div
+            role="progressbar"
+            aria-label="Loading GitHub contribution activity"
+            className={cn("w-full h-36 animate-pulse bg-zinc-800/70 rounded-xl", className)}
+        />
     )
 
     const weeks = data?.contributions || []
@@ -97,28 +193,42 @@ export function GithubCalendar({
     return (
         <div className={cn("w-max max-w-full flex flex-col gap-4", className)}>
             {showTotal && (
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <svg height="16" viewBox="0 0 16 16" width="16" className="fill-current text-zinc-500">
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                    <a
+                        href={`https://github.com/${encodeURIComponent(username)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 hover:text-violet-300 transition-colors"
+                    >
+                        <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16" className="fill-current text-zinc-400">
                             <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" />
                         </svg>
                         <span className="font-semibold text-sm text-white">@{username}</span>
-                    </div>
-                    <span className="text-sm text-zinc-500">
-                        {data?.totalContributions} contributions in the last year
+                    </a>
+                    <span className="text-sm text-zinc-400 font-mono">
+                        {data?.totalContributions.toLocaleString()} contributions in the last year
                     </span>
                 </div>
             )}
-            <div className="relative flex flex-nowrap gap-[3px] w-max max-w-full"
-                onMouseLeave={() => { setHoveredDate(null); setHoveredCount(null); }}>
+            <div
+                ref={gridRef}
+                className="relative flex flex-nowrap gap-[3px] w-max max-w-full"
+                onMouseLeave={() => { setHoveredDate(null); setHoveredCount(null); }}
+            >
                 <AnimatePresence>
                     {hoveredDate && (
-                        <motion.div initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 5, scale: 0.9 }} transition={{ duration: 0.2 }}
+                        <motion.div
+                            initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 5, scale: 0.9 }}
+                            transition={{ duration: 0.15 }}
                             className="absolute z-50 pointer-events-none px-3 py-1.5 bg-zinc-800 text-white text-xs rounded-md shadow-xl whitespace-nowrap border border-zinc-700"
-                            style={{ left: mousePos.x, top: mousePos.y - 40, transform: "translateX(-50%)" }}>
+                            style={{ left: mousePos.x, top: mousePos.y - 40, transform: "translateX(-50%)" }}
+                        >
                             <span className="font-bold mr-1">{hoveredCount}</span>
-                            <span className="text-zinc-400">contributions on {hoveredDate}</span>
+                            <span className="text-zinc-400">
+                                {hoveredCount === 1 ? "contribution" : "contributions"} on {hoveredDate}
+                            </span>
                         </motion.div>
                     )}
                 </AnimatePresence>
@@ -131,12 +241,18 @@ export function GithubCalendar({
                                 <motion.div key={day.date}
                                     initial={{ opacity: 0, scale: 0 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ delay: weekIndex * 0.01 + dayIndex * 0.01, type: "spring", stiffness: 260, damping: 20 }}
+                                    transition={{ delay: Math.min(weekIndex * 0.008 + dayIndex * 0.008, 0.6), type: "spring", stiffness: 260, damping: 20 }}
                                     onMouseEnter={(e) => {
-                                        setHoveredDate(day.date); setHoveredCount(day.contributionCount);
+                                        setHoveredDate(day.date);
+                                        setHoveredCount(day.contributionCount);
                                         const rect = e.currentTarget.getBoundingClientRect();
-                                        const parentRect = e.currentTarget.offsetParent!.getBoundingClientRect();
-                                        setMousePos({ x: rect.left - parentRect.left + rect.width / 2, y: rect.top - parentRect.top });
+                                        const parentRect = gridRef.current?.getBoundingClientRect();
+                                        if (parentRect) {
+                                            setMousePos({
+                                                x: rect.left - parentRect.left + rect.width / 2,
+                                                y: rect.top - parentRect.top,
+                                            });
+                                        }
                                     }}
                                     className={cn("w-full aspect-square transition-colors duration-200",
                                         getLevelClass(day.contributionLevel, colorSchema),
@@ -151,6 +267,17 @@ export function GithubCalendar({
                         })}
                     </div>
                 ))}
+            </div>
+            <div className="flex items-center justify-end gap-1.5 text-[11px] text-zinc-500 font-mono">
+                <span>Less</span>
+                {LEVEL_NAMES.map((level) => (
+                    <span
+                        key={level}
+                        aria-hidden="true"
+                        className={cn("w-2.5 h-2.5 inline-block", getLevelClass(level, colorSchema), getShapeClass(shape))}
+                    />
+                ))}
+                <span>More</span>
             </div>
         </div>
     )

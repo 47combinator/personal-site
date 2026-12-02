@@ -15,17 +15,18 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pratyush Chaudhari — AI Safety Researcher & Developer",
+  title: "Pratyush Chaudhari — Founder & CEO, Bugstex Technologies | AI Safety Researcher & Writer",
   description:
-    "Portfolio of Pratyush Chaudhari — AI Safety researcher, published author on adversarial robustness testing of ethical AI, and full-stack developer building at the intersection of ethics, cryptography, and intelligent systems.",
+    "Portfolio of Pratyush Chaudhari — Founder & CEO of Bugstex Technologies ($1M valuation, building Ethica AI), Patent Holder (App. No. 2026/10909), published AI Safety researcher, and philosophical essayist on Substack.",
   keywords: [
-    "Pratyush Chaudhari", "AI Safety", "Ethical AI", "Portfolio",
-    "Developer", "Researcher", "Adversarial Robustness",
+    "Pratyush Chaudhari", "Bugstex Technologies", "Ethica AI", "Founder", "CEO",
+    "AI Safety", "Ethical AI", "Patent 2026/10909", "Substack", "Writer", "Philosophy",
   ],
-  authors: [{ name: "Pratyush Chaudhari", url: "https://github.com/47combinator" }],
+  authors: [{ name: "Pratyush Chaudhari", url: "https://bugstex.com" }],
   openGraph: {
-    title: "Pratyush Chaudhari — AI Safety Researcher & Developer",
-    description: "AI Safety researcher, published author, and full-stack developer.",
+    title: "Pratyush Chaudhari — Founder & CEO, Bugstex Technologies",
+    description:
+      "Founder & CEO of Bugstex Technologies (Ethica AI), Patent Holder (App. No. 2026/10909), published AI Safety researcher, and philosophical writer.",
     type: "website",
   },
 };
